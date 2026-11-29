@@ -33,7 +33,9 @@ def get_all_dependents(pkg_name: str) -> List[str]:
     if not api_key:
         raise ValueError("LIBRARIES_API_KEY environment variable not found")
 
-    pkg_info = requests.get(f"{BASE_URL}/pypi/{pkg_name}?api_key={api_key}").json()
+    pkg_info_res = requests.get(f"{BASE_URL}/pypi/{pkg_name}?api_key={api_key}")
+    pkg_info_res.raise_for_status()
+    pkg_info = pkg_info_res.json()
     num_pages = pkg_info["dependents_count"] // PER_PAGE + 1
 
     results = []
@@ -46,6 +48,7 @@ def get_all_dependents(pkg_name: str) -> List[str]:
             f"&per_page={PER_PAGE}"
             f"&page={page}"
         )
+        x.raise_for_status()
         results += x.json()
 
     # deduplicate
@@ -71,7 +74,7 @@ def get_downloads_in_last_month(pkg_name: str) -> int:
     int
         The number of downloads in the last month.
     """
-    res = requests.get(f"https://pypistats.org/api/packages/{pkg_name}/recent")
+    res = requests.get(f"https://pypistats.org/api/packages/{pkg_name.lower()}/recent")
     res.raise_for_status()
     return res.json()["data"]["last_month"]
 
